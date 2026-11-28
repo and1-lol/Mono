@@ -56,7 +56,7 @@ def buy_sell(frc_price, bal, frc_bal, bors, amount): #bors is to be a true or fa
   return bal, frc_bal
 
 def events(confid, time):
-  events = [("CEO Reinstated After Affairs", 2),
+  events = [("CEO Reinstated After 2 Affairs", 2),
             ("AI Company After IPO Down 15%", 0.5),
             ("Pump and Dump Scam Affects Crypto Market", 0.3),
             ("Tech Bubble Suspicions Continue to Brew", 0.6),
@@ -69,8 +69,12 @@ def events(confid, time):
             ("New Technology Allows for Farmers to Predict Crop Growth", 1.25),
             ("John Fork Continues to Have Everlasting Infleuence", 3),
             ("Market Approaches Recession as Stocks Tumble", 0.1),
-            ("OPINION: What is the best stock this quarter", 1.1),
-            ("Controversial Decision to Halt Consumer Ram Sales Drags Down Sector", 0.9)]
+            ("OPINION: What is the best stock this quarter?", 1.1),
+            ("Controversial Decision to Halt Consumer Ram Sales Drags Down Sector", 0.9),
+            ("Miltia Activity Disrupts Oil Transport", 0.8),
+            ("Flying Car Production to Start in 2027", 1.2),
+            ("Oil Spill in the Middle of the Pacific Prompts Investigation", 0.6),
+            ("Oil Reserves Across the World Hit an All-Time Low", 0.5)]
 
   odd = random.randint(1,time)
 
