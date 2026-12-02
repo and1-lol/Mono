@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -275,6 +274,89 @@ button:disabled {
   min-height: 15px;
 }
 
+/* Short selling */
+.short-section {
+  border-top: 1px solid #30415a;
+  margin-top: 12px;
+  padding-top: 11px;
+}
+
+.short-section h3 {
+  font-size: 13px;
+  margin: 0 0 9px;
+  color: #dce5f2;
+}
+
+.short-open-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  align-items: center;
+}
+
+.short-open-row input {
+  min-width: 0;
+  margin: 0;
+  padding: 9px;
+  font-size: 14px;
+}
+
+.short-open-row button {
+  padding: 10px 5px;
+  background: #c83e45;
+  color: white;
+  font-size: 11px;
+}
+
+.short-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.short-slot {
+  min-width: 0;
+  padding: 8px 5px;
+  background: #101827;
+  border: 1px solid #30415a;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.short-slot-title {
+  color: #aab8cb;
+  font-size: 10px;
+  margin-bottom: 5px;
+}
+
+.short-slot-info {
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  min-height: 30px;
+}
+
+.short-slot button {
+  width: 100%;
+  padding: 6px 2px;
+  margin-top: 6px;
+  background: #c83e45;
+  color: white;
+  font-size: 10px;
+}
+
+.short-empty {
+  color: #8291a7;
+}
+
+.short-status {
+  color: #9ca9bd;
+  font-size: 11px;
+  margin-top: 8px;
+  min-height: 14px;
+}
+
 .timer {
   font-size: 30px;
   font-weight: bold;
@@ -366,6 +448,11 @@ button:disabled {
     padding: 10px 3px;
     font-size: 11px;
   }
+
+  .short-section { margin-top: 9px; padding-top: 9px; }
+  .short-slot { padding: 7px 3px; }
+  .short-slot-info { font-size: 9px; }
+  .short-slot button { font-size: 9px; }
 
   canvas { height: 145px; }
 
@@ -528,6 +615,32 @@ button:disabled {
           <div class="holding-note" id="tradeStatus">
             Trade FRC using your balance.
           </div>
+
+          <div class="short-section">
+            <h3>SHORT SELLING</h3>
+
+            <div class="panel-title">AMOUNT TO SHORT</div>
+
+            <div class="short-open-row">
+              <input
+                type="number"
+                id="shortAmount"
+                min="0.01"
+                step="0.01"
+                value="1"
+              >
+
+              <button id="openShort">
+                OPEN SHORT
+              </button>
+            </div>
+
+            <div class="short-slots" id="shortSlots"></div>
+
+            <div class="short-status" id="shortStatus">
+              Three short positions available.
+            </div>
+          </div>
         </div>
 
       </div>
@@ -580,7 +693,6 @@ button:disabled {
   </a>
 </div>
 
-<h4>Shortselling soon, prob by Dec 2</h4>
 
 <script>
 let pyodide;
@@ -613,6 +725,9 @@ let roundTicks = 0;
 let wagerAmount = 0;
 let direction = null;
 let startingPrice = 0;
+
+// Each position is: [slot number, entry price, amount, collateral]
+let shortPositions = [null, null, null];
 
 const SAVE_KEY = "monoMarketSave";
 
@@ -759,18 +874,46 @@ ui_restore(
 `);
 
         display(JSON.parse(restored));
+
         history = Array.isArray(saved.history)
           ? saved.history.filter(Number.isFinite).slice(-3000)
           : [];
 
+        // Restore the three short-selling slots.
+        if (Array.isArray(saved.shortPositions)) {
+          shortPositions = saved.shortPositions.slice(0, 3).map(position => {
+            if (
+              Array.isArray(position) &&
+              position.length === 4 &&
+              position.every(value => Number.isFinite(Number(value))) &&
+              Number(position[2]) > 0 &&
+              Number(position[3]) >= 0
+            ) {
+              return position.map(Number);
+            }
+
+            return null;
+          });
+
+          while (shortPositions.length < 3) {
+            shortPositions.push(null);
+          }
+        } else {
+          shortPositions = [null, null, null];
+        }
+
       } else {
         localStorage.removeItem(SAVE_KEY);
+        shortPositions = [null, null, null];
+
         const initialized = await pyodide.runPythonAsync("ui_init()");
         display(JSON.parse(initialized));
         history = [lastPrice];
       }
 
     } else {
+      shortPositions = [null, null, null];
+
       const initialized = await pyodide.runPythonAsync("ui_init()");
       display(JSON.parse(initialized));
       history = [lastPrice];
@@ -779,6 +922,8 @@ ui_restore(
     if (history.length === 0) {
       history = [lastPrice];
     }
+
+    renderShortSlots();
 
     document.getElementById("loading").style.display = "none";
 
@@ -839,7 +984,8 @@ function saveMarket() {
       frcBalance: frcBalance,
       eventTime: eventTime,
       latestHeadline: latestHeadline,
-      history: history.slice(-3000)
+      history: history.slice(-3000),
+      shortPositions: shortPositions
     }));
 
   } catch (error) {
@@ -884,6 +1030,7 @@ function display(data) {
 
   updateTargetDisplay();
   updateTradeButtons();
+  updateShortButtons();
 }
 
 function updateTradeButtons() {
@@ -910,12 +1057,18 @@ function controls(enabled) {
   document.getElementById("upButton").disabled = !enabled;
   document.getElementById("downButton").disabled = !enabled;
 
+  document.getElementById("shortAmount").disabled = !enabled;
+
   updateTradeButtons();
+  updateShortButtons();
 }
 
 function maxBet() {
+  // Round down to cents so MAX BET cannot exceed the balance.
+  const amount = Math.floor((Math.max(0, balance) + 1e-9) * 100) / 100;
+
   document.getElementById("amount").value =
-    Math.max(0, balance).toFixed(2);
+    amount.toFixed(2);
 }
 
 function maxBuy() {
@@ -1065,23 +1218,33 @@ async function marketTick() {
 async function startRound(selectedDirection) {
   if (!pyodide || roundActive) return;
 
-  const amount = Number(
+  const enteredAmount = Number(
     document.getElementById("amount").value
   );
 
-  if (!Number.isFinite(amount) || amount <= 0) {
+  if (!Number.isFinite(enteredAmount) || enteredAmount <= 0) {
     document.getElementById("status").textContent =
       "Enter a valid wager.";
     return;
   }
 
-  if (amount > balance) {
+  // Compare integer cents to avoid floating-point balance errors.
+  const amountCents = Math.round(enteredAmount * 100);
+  const balanceCents = Math.floor((balance + 1e-9) * 100);
+
+  if (amountCents <= 0) {
+    document.getElementById("status").textContent =
+      "Enter a valid wager.";
+    return;
+  }
+
+  if (amountCents > balanceCents) {
     document.getElementById("status").textContent =
       "Not enough points!";
     return;
   }
 
-  wagerAmount = amount;
+  wagerAmount = amountCents / 100;
   direction = selectedDirection;
   startingPrice = lastPrice;
 
@@ -1179,13 +1342,195 @@ async function tradeFrc(buy) {
   }
 }
 
+
+/* SHORT SELLING */
+
+function renderShortSlots() {
+  const container = document.getElementById("shortSlots");
+
+  container.innerHTML = "";
+
+  shortPositions.forEach((position, index) => {
+    const slot = document.createElement("div");
+    slot.className = "short-slot";
+
+    if (position) {
+      slot.innerHTML = `
+        <div class="short-slot-title">SLOT ${index + 1}</div>
+        <div class="short-slot-info">
+          <span class="red">${Number(position[2]).toFixed(2)} FRC</span><br>
+          Entry: $${Number(position[1]).toFixed(2)}<br>
+          Collat: ${shortNumber(Number(position[3]))}
+        </div>
+        <button class="cover-short" data-slot="${index}">
+          COVER
+        </button>
+      `;
+    } else {
+      slot.innerHTML = `
+        <div class="short-slot-title">SLOT ${index + 1}</div>
+        <div class="short-slot-info short-empty">
+          Empty
+        </div>
+      `;
+    }
+
+    container.appendChild(slot);
+  });
+
+  updateShortButtons();
+}
+
+function updateShortButtons() {
+  const openButton = document.getElementById("openShort");
+  if (!openButton) return;
+
+  const noSlotsAvailable = shortPositions.every(position => position !== null);
+
+  openButton.disabled =
+    roundActive || !pyodide || noSlotsAvailable;
+
+  document.querySelectorAll(".cover-short").forEach(button => {
+    button.disabled = roundActive || !pyodide;
+  });
+}
+
+async function openShort() {
+  if (!pyodide || roundActive) return;
+
+  const amount = Number(
+    document.getElementById("shortAmount").value
+  );
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    document.getElementById("shortStatus").textContent =
+      "Enter a valid amount.";
+    return;
+  }
+
+  const slot = shortPositions.findIndex(position => position === null);
+
+  if (slot === -1) {
+    document.getElementById("shortStatus").textContent =
+      "All three short slots are occupied.";
+    return;
+  }
+
+  try {
+    // short() receives: balance, opening flag, position info, current price.
+    const info = `[${slot}, ${lastPrice}, ${amount}, 0]`;
+
+    const result = await pyodide.runPythonAsync(`
+_short_balance, _short_index = short(
+    ui_balance,
+    True,
+    ${info},
+    ${lastPrice}
+)
+
+ui_balance = _short_balance
+
+json.dumps({
+    "balance": ui_balance,
+    "price": ui_price,
+    "confidence": ui_confidence,
+    "frc_balance": ui_frc_balance,
+    "index": _short_index
+})
+`);
+
+    const data = JSON.parse(result);
+
+    if (!Array.isArray(data.index) || data.index.length !== 4) {
+      document.getElementById("shortStatus").textContent =
+        "Not enough points for the required collateral.";
+      return;
+    }
+
+    shortPositions[slot] = data.index.map(Number);
+
+    display(data);
+    renderShortSlots();
+
+    document.getElementById("shortStatus").textContent =
+      "Short position opened in Slot " + (slot + 1) + ".";
+
+    saveMarket();
+
+  } catch (error) {
+    console.error("Opening short failed:", error);
+
+    document.getElementById("shortStatus").textContent =
+      "Short failed: " + error.message;
+  }
+}
+
+async function coverShort(slot) {
+  if (!pyodide || roundActive) return;
+
+  const position = shortPositions[slot];
+
+  if (!position) return;
+
+  try {
+    const info = `[${position.join(",")}]`;
+
+    const result = await pyodide.runPythonAsync(`
+_short_balance, _short_index = short(
+    ui_balance,
+    False,
+    ${info},
+    ${lastPrice}
+)
+
+ui_balance = _short_balance
+
+json.dumps({
+    "balance": ui_balance,
+    "price": ui_price,
+    "confidence": ui_confidence,
+    "frc_balance": ui_frc_balance
+})
+`);
+
+    const data = JSON.parse(result);
+
+    // Covering a short releases its slot.
+    shortPositions[slot] = null;
+
+    display(data);
+    renderShortSlots();
+
+    document.getElementById("shortStatus").textContent =
+      "Slot " + (slot + 1) + " covered.";
+
+    saveMarket();
+
+  } catch (error) {
+    console.error("Covering short failed:", error);
+
+    document.getElementById("shortStatus").textContent =
+      "Cover failed: " + error.message;
+  }
+}
+
+
 async function newGame() {
   if (!pyodide) return;
+
+  const confirmed = window.confirm(
+    "Start a new game? Your current balance, FRC holdings, and short positions will be reset."
+  );
+
+  if (!confirmed) return;
 
   roundActive = false;
   wagerAmount = 0;
   direction = null;
   startingPrice = 0;
+
+  // Clear all three short positions for the new game.
+  shortPositions = [null, null, null];
 
   const result = await pyodide.runPythonAsync("ui_init()");
   display(JSON.parse(result));
@@ -1199,6 +1544,7 @@ async function newGame() {
 
   document.getElementById("amount").value = "5";
   document.getElementById("tradeAmount").value = "1";
+  document.getElementById("shortAmount").value = "1";
 
   document.getElementById("timer").textContent = "15";
 
@@ -1207,6 +1553,11 @@ async function newGame() {
 
   document.getElementById("tradeStatus").textContent =
     "Trade FRC using your balance.";
+
+  document.getElementById("shortStatus").textContent =
+    "Three short positions available.";
+
+  renderShortSlots();
 
   controls(true);
   updateTargetDisplay();
@@ -1257,6 +1608,22 @@ document.getElementById("buyButton").addEventListener(
 
 document.getElementById("sellButton").addEventListener(
   "click", () => tradeFrc(false)
+);
+
+document.getElementById("openShort").addEventListener(
+  "click", openShort
+);
+
+// Event delegation handles the COVER buttons in all three slots.
+document.getElementById("shortSlots").addEventListener(
+  "click",
+  event => {
+    const button = event.target.closest(".cover-short");
+
+    if (!button) return;
+
+    coverShort(Number(button.dataset.slot));
+  }
 );
 
 document.getElementById("newGame").addEventListener(
