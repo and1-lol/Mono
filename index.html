@@ -772,7 +772,7 @@ async function initializePython() {
   try {
     pyodide = await loadPyodide();
 
-    const locked = await pyodide.runPythonAsync("check_lock()");
+    const locked = await pyodide.runPythonAsync("check()");
 
     document.getElementById("lockScreen").style.display =
         locked ? "flex" : "none";
