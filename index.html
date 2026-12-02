@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -97,43 +98,32 @@ h1 { margin: 0; font-size: 28px; }
   border-radius: 3px;
   background: #a51f27;
   color: white;
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: .2px;
+  letter-spacing: .1px;
 }
 
 .news-window {
-    min-width: 0;
-    width: 0;
-    flex: 1 1 0%;
-    overflow: hidden;
-    white-space: nowrap;
+  min-width: 0;
+  width: 0;
+  flex: 1 1 0%;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .news-headline.scrolling {
-    animation: news-scroll 18s linear infinite;
-    width: max-content;
-    min-width: 0;
-    padding-left: 100%;
-}
-
-.news-brand {
-    flex: 0 0 auto;
-    padding: 5px 7px;
-    border-radius: 3px;
-    background: #a51f27;
-    color: white;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: .1px;
+  animation: news-scroll 18s linear infinite;
+  width: max-content;
+  min-width: 0;
+  padding-left: 100%;
 }
 
 .news-headline {
-    display: inline-block;
-    min-width: 100%;
-    color: #f1f4f8;
-    font-size: 9px;
-    font-weight: 600;
+  display: inline-block;
+  min-width: 100%;
+  color: #f1f4f8;
+  font-size: 9px;
+  font-weight: 600;
 }
 
 @keyframes news-scroll {
@@ -241,13 +231,13 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* Compact FRC trading button grid */
 .trade-price {
   font-size: 19px;
   font-weight: bold;
   margin: 3px 0 10px;
 }
 
-/* Compact FRC trading button grid */
 .trade-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -274,17 +264,24 @@ button:disabled {
   min-height: 15px;
 }
 
-/* Short selling */
-.short-section {
-  border-top: 1px solid #30415a;
-  margin-top: 12px;
-  padding-top: 11px;
+/* Full-width short selling panel */
+.short-panel {
+  height: 230px;
+  min-height: 230px;
+  max-height: 230px;
+  overflow: hidden;
 }
 
-.short-section h3 {
-  font-size: 13px;
-  margin: 0 0 9px;
-  color: #dce5f2;
+.short-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.short-panel-header h2 {
+  font-size: 16px;
+  margin: 0;
 }
 
 .short-open-row {
@@ -297,12 +294,12 @@ button:disabled {
 .short-open-row input {
   min-width: 0;
   margin: 0;
-  padding: 9px;
-  font-size: 14px;
+  padding: 8px;
+  font-size: 13px;
 }
 
 .short-open-row button {
-  padding: 10px 5px;
+  padding: 9px 5px;
   background: #c83e45;
   color: white;
   font-size: 11px;
@@ -311,36 +308,40 @@ button:disabled {
 .short-slots {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 7px;
   margin-top: 9px;
 }
 
 .short-slot {
+  height: 105px;
   min-width: 0;
-  padding: 8px 5px;
+  padding: 7px 5px;
   background: #101827;
   border: 1px solid #30415a;
   border-radius: 6px;
   text-align: center;
+  overflow: hidden;
 }
 
 .short-slot-title {
   color: #aab8cb;
   font-size: 10px;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .short-slot-info {
-  font-size: 10px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  min-height: 30px;
+  font-size: clamp(8px, 1.5vw, 11px);
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  height: 43px;
 }
 
 .short-slot button {
   width: 100%;
-  padding: 6px 2px;
-  margin-top: 6px;
+  padding: 5px 2px;
+  margin-top: 3px;
   background: #c83e45;
   color: white;
   font-size: 10px;
@@ -352,9 +353,12 @@ button:disabled {
 
 .short-status {
   color: #9ca9bd;
-  font-size: 11px;
-  margin-top: 8px;
-  min-height: 14px;
+  font-size: 10px;
+  margin-top: 7px;
+  height: 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .timer {
@@ -449,10 +453,23 @@ button:disabled {
     font-size: 11px;
   }
 
-  .short-section { margin-top: 9px; padding-top: 9px; }
-  .short-slot { padding: 7px 3px; }
-  .short-slot-info { font-size: 9px; }
-  .short-slot button { font-size: 9px; }
+  .short-panel {
+    height: 230px;
+    min-height: 230px;
+    max-height: 230px;
+  }
+
+  .short-slot {
+    padding: 6px 3px;
+  }
+
+  .short-slot-info {
+    font-size: 8px;
+  }
+
+  .short-slot button {
+    font-size: 9px;
+  }
 
   canvas { height: 145px; }
 
@@ -615,36 +632,40 @@ button:disabled {
           <div class="holding-note" id="tradeStatus">
             Trade FRC using your balance.
           </div>
-
-          <div class="short-section">
-            <h3>SHORT SELLING</h3>
-
-            <div class="panel-title">AMOUNT TO SHORT</div>
-
-            <div class="short-open-row">
-              <input
-                type="number"
-                id="shortAmount"
-                min="0.01"
-                step="0.01"
-                value="1"
-              >
-
-              <button id="openShort">
-                OPEN SHORT
-              </button>
-            </div>
-
-            <div class="short-slots" id="shortSlots"></div>
-
-            <div class="short-status" id="shortStatus">
-              Three short positions available.
-            </div>
-          </div>
         </div>
 
       </div>
 
+    </div>
+
+  </div>
+
+  <!-- Full-width short selling panel -->
+  <div class="panel short-panel">
+
+    <div class="short-panel-header">
+      <h2>SHORT SELLING</h2>
+      <span class="panel-title">3 POSITION SLOTS</span>
+    </div>
+
+    <div class="short-open-row">
+      <input
+        type="number"
+        id="shortAmount"
+        min="0.01"
+        step="0.01"
+        value="1"
+      >
+
+      <button id="openShort">
+        OPEN SHORT
+      </button>
+    </div>
+
+    <div class="short-slots" id="shortSlots"></div>
+
+    <div class="short-status" id="shortStatus">
+      Three short positions available.
     </div>
 
   </div>
