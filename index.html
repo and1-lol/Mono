@@ -772,11 +772,6 @@ async function initializePython() {
   try {
     pyodide = await loadPyodide();
 
-    const locked = await pyodide.runPythonAsync("check()");
-
-    document.getElementById("lockScreen").style.display =
-        locked ? "flex" : "none";
-
     const response = await fetch("main.py");
 
     if (!response.ok) {
@@ -785,7 +780,12 @@ async function initializePython() {
 
     const pythonCode = await response.text();
     await pyodide.runPythonAsync(pythonCode);
+    
+    const locked = await pyodide.runPythonAsync("check()");
 
+    document.getElementById("lockScreen").style.display =
+        locked ? "flex" : "none";
+    
     await pyodide.runPythonAsync(`
 import json
 
