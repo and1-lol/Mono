@@ -1,5 +1,9 @@
 import random
 
+lock = True
+def check():
+  return lock
+  
 def tick(o_confid, o_price, o_time):
   confid = confidence(o_confid)
 
