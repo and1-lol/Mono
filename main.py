@@ -113,7 +113,7 @@ def confidence(p_confid): #when displayed make sure it is a percent; also idle
 def short(bal, bush, info, cover): #bush to be TRUE or FALSE.    Info order: slot price amount collat
   if bush is True:
     collat = cover * info[2] * 0.6
-    if bal > collat:
+    if bal >= collat:
       bal -= collat
       index = [info[0], cover, info[2], collat]
     else:
