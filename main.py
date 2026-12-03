@@ -1,6 +1,6 @@
 import random
 
-lock = True
+lock = False
 def check():
   return lock
   
